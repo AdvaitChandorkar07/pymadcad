@@ -24,15 +24,11 @@ def _limit_collapsing_offsets(surface: Mesh, displacements):
 
 	# Collect unique mesh edges
 	edges = set()
-	for face in surface.faces:
-		for i in range(len(face)):
-			a = face[i]
-			b = face[(i+1) % len(face)]
-			edges.add((min(a, b), max(a, b)))
+	edges = surface.edges()
 
 	# Minimum allowed remaining edge
 	#  length (as a fraction of original)
-	min_ratio = 0.05
+	min_ratio = 0.05 * 0.05
 
 	# Iteratively reduce displacements on edges that would collapse
 	for iteration in range(32):
@@ -92,15 +88,17 @@ def inflate_offsets(surface: Mesh, offset: float, method='face', collapse=False)
 	l = len(pnormals)
 	normals = deepcopy(pnormals)
 
+	# The number of iterations controls how far normal information diffuses through the mesh.
 	for i in range(5):
 		for a, b in outlines:
-			d = surface.points[a] - surface.points[b]
-			t = cross(pnormals[a] + pnormals[b], d)
+			d = surface.points[a] - surface.points[b] # edge direction
+			t = cross(pnormals[a] + pnormals[b], d) # surface tangent normal to the edge
 
 			contrib = 1 - smoothstep(0, offset,length(abs(offset) * (pnormals[a] - pnormals[b]) + d))
 
 			normals[a] += contrib * 0.5 * project(pnormals[b] - pnormals[a], t)
 			normals[b] += contrib * 0.5 * project(pnormals[a] - pnormals[b], t)
+
 
 		# renormalize
 		for i in range(l):
